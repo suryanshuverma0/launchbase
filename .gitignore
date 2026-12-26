@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env*
+.data/
+.wrangler/
+.dev.vars*
+.worker-secrets*
+.worker-recovery.json
+*.zip
+*.log
+.solofounder/
+

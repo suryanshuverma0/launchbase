@@ -1,0 +1,634 @@
+.ed {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  --muted: #777b8b;
+  --line: #e6e7ed;
+  font-size: 13px;
+  color: #232534;
+}
+.edBar,
+.edTabs,
+.edBody,
+.edTools,
+.edDevices,
+.edLayer,
+.edRow,
+.edCanvasBar,
+.edImages,
+.edSocial,
+.edColor,
+.edRange,
+.edColor span,
+.composer label {
+  display: flex;
+  align-items: center;
+}
+.edBar {
+  height: 64px;
+  min-height: 64px;
+  padding: 0 20px 0 15px;
+  justify-content: space-between;
+  position: relative;
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+}
+.edBar img {
+  width: 29px;
+  height: 29px;
+  border-radius: 8px;
+}
+.edBar b {
+  font-size: 15px;
+  letter-spacing: -0.35px;
+  max-width: 18vw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.edBar small {
+  margin: 0;
+  font-size: 11px;
+}
+.edBar > .flex {
+  gap: 11px;
+}
+.ed button,
+.ed .btn {
+  font-size: 12.5px;
+  box-shadow: none;
+  transition: background 0.15s;
+}
+.ed button:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+.ed button.edIcon {
+  width: 31px;
+  height: 31px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #65687a;
+}
+.ed button.edIcon:not(:disabled):hover,
+.ed button.edRow:hover {
+  background: #f3f4f9;
+  color: #393b4b;
+}
+.edBar .edTools {
+  gap: 6px;
+}
+.edTools .primary {
+  margin-left: 2px;
+}
+.edBar .edTools > button:nth-last-child(2) {
+  margin-left: 5px;
+}
+.edDevices {
+  background: #f3f4f8;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px;
+  border-radius: 10px;
+  gap: 3px;
+}
+.edDevices .edIcon {
+  width: 38px;
+}
+.edDevices button[data-on="true"] {
+  background: #fff;
+  box-shadow: 0 1px 4px #14224c20;
+  color: #4f42d1;
+  border-radius: 7px;
+}
+.edBody {
+  flex: 1;
+  align-items: stretch;
+  min-height: 0;
+}
+.edPanel {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 318px;
+  width: 318px;
+  border-right: 1px solid var(--line);
+  background: white;
+  min-height: 0;
+}
+.edFull .edPanel {
+  display: none;
+}
+.edTabs {
+  margin: 0 16px;
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+.edTabs button {
+  background: none;
+  padding: 0 5px;
+  gap: 7px;
+  font-weight: 520;
+  color: #717587;
+  height: 55px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.edTabs button svg {
+  width: 16px;
+  height: 16px;
+}
+.edTabs button[data-on="true"] {
+  color: var(--purple);
+  border-color: var(--purple);
+  font-weight: 620;
+}
+.edTabs .edIcon {
+  display: none;
+}
+.edScroll,
+.edStack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.edScroll {
+  padding: 20px 18px;
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.edScroll > * {
+  flex-shrink: 0;
+}
+.edScroll b {
+  font-weight: 625;
+  font-size: 13px;
+}
+.edScroll small {
+  font-size: 11.5px;
+  line-height: 1.55;
+  margin: 0;
+  color: #818597;
+}
+.edScroll .edPage {
+  justify-content: flex-start;
+  background: #fafbfe;
+  border-color: var(--line);
+  height: 39px;
+  gap: 10px;
+  overflow: hidden;
+}
+.edPage svg:last-child,
+.edRow small,
+.edRow svg:last-child {
+  margin-left: auto;
+}
+.edScroll .edRows {
+  margin: -9px -6px -4px;
+  display: grid;
+  gap: 2px;
+}
+.edLayer {
+  height: 42px;
+  border-radius: 8px;
+  cursor: grab;
+  padding: 0 4px;
+  color: #adb1c3;
+}
+.edLayer:hover,
+.edRow:hover {
+  background: #f7f7fb;
+}
+.edLayer button:not(.edIcon) {
+  justify-content: flex-start;
+  background: none;
+  flex: 1;
+  border: 0;
+  gap: 12px;
+  font-size: 13px;
+  color: #404457;
+  height: 100%;
+  padding: 0 10px;
+}
+.edLayer button svg {
+  color: #777c90;
+}
+.edLayer .edIcon {
+  opacity: 0.5;
+}
+.edLayer .edIcon svg {
+  width: 15px;
+}
+.edLayer.faded {
+  opacity: 0.5;
+}
+.edLayer:hover .edIcon {
+  opacity: 1;
+}
+.edScroll .addSection {
+  border: 1px dashed #c5bdf6;
+  color: var(--purple);
+  background: #f8f7ff;
+  height: 40px;
+}
+.edScroll .addSection:hover {
+  background: #eeebff;
+}
+.edScroll .edBack {
+  align-self: flex-start;
+  color: #6453d6;
+  font-weight: 600;
+}
+.edScroll .edRow {
+  padding: 0 6px;
+  border: 0;
+  justify-content: start;
+}
+.edField {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 560;
+  color: #4e5262;
+}
+.ed input,
+.ed textarea,
+.ed select,
+.inbox select {
+  font-size: 12.5px;
+  line-height: 1.5;
+  font-family: inherit;
+}
+.edField input,
+.edField select,
+.edField textarea,
+.inbox select {
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid #dedfe8;
+  background: white;
+  color: #292b3d;
+  min-width: 0;
+  width: 100%;
+}
+.edField textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+.edField .edCode {
+  font-family: monospace;
+  min-height: 160px;
+}
+.edStack {
+  padding: 14px 0 4px;
+}
+.edScroll details {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.edScroll summary {
+  cursor: pointer;
+  font-weight: 565;
+  line-height: 1.5;
+}
+.edColor,
+.edRange {
+  font-size: 12px;
+  justify-content: space-between;
+  font-weight: 530;
+  gap: 8px;
+}
+.edColor span {
+  border: 1px solid var(--line);
+  gap: 6px;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font: 12px monospace;
+}
+.ed input[type="color"] {
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  width: 25px;
+  height: 25px;
+  background: white;
+}
+.ed input[type="range"] {
+  flex: 1;
+  padding: 0;
+  max-width: 135px;
+}
+.ed input {
+  accent-color: var(--purple);
+}
+.ed input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+}
+.edRange span {
+  color: #7a8096;
+  min-width: 39px;
+  text-align: right;
+}
+.edSocial {
+  gap: 5px;
+}
+.edSocial input:first-child {
+  width: 36%;
+}
+.edLibrary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.edLibrary button {
+  height: 71px;
+  flex-direction: column;
+  font-size: 12px;
+  gap: 8px;
+}
+.edLibrary svg {
+  color: #6a5ce6;
+  width: 20px;
+  height: 20px;
+}
+.edLibrary button span {
+  font-size: 20px;
+  font-weight: 630;
+  letter-spacing: -0.7px;
+}
+.edLibrary .styleEditorial {
+  font-family: Georgia, serif;
+}
+.edLibrary .stylePlayful {
+  transform: rotate(10deg);
+  color: #df6557;
+}
+.edLibrary .styleGlass {
+  color: #779efa;
+  text-shadow: 1px 2px 4px #707aed66;
+}
+.edLibrary .styleBold {
+  font-weight: 950;
+  text-transform: uppercase;
+}
+.ed .picked {
+  background: #f3f0ff;
+  border-color: #8976ee;
+  color: #5c4bdf;
+}
+.edImages {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.edImages button {
+  width: 61px;
+  height: 83px;
+  overflow: hidden;
+  padding: 2px;
+  position: relative;
+}
+.edImages button img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.edImages img + svg {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: #1118;
+  color: white;
+  border-radius: 99px;
+}
+.composer {
+  padding: 15px 16px 18px;
+}
+.composer > div {
+  padding: 11px 12px 9px 14px;
+  border-radius: 15px;
+  border: 1px solid #c8c1ff;
+  box-shadow: 0 3px 15px #5755d815;
+}
+.composer > div:focus-within {
+  border-color: #7669eb;
+}
+.composer textarea {
+  border: none;
+  padding: 0;
+  outline: none;
+  height: 54px;
+  resize: none;
+  font-size: 13px;
+}
+.composer label {
+  position: relative;
+  gap: 6px;
+  color: #5b50c9;
+  font-weight: 580;
+  font-size: 12px;
+}
+.composer select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+}
+.composer button {
+  height: 30px;
+  width: 30px;
+  padding: 0;
+  border-radius: 9px;
+}
+.edStage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: #f1f2f7;
+  background-image: radial-gradient(#dcdfe9 0.75px, transparent 0.85px);
+  background-size: 15px 15px;
+  padding-bottom: 24px;
+}
+.edCanvasBar {
+  width: 100%;
+  padding: 0 30px;
+  min-height: 56px;
+  gap: 16px;
+  color: #858a9d;
+  font-size: 11.5px;
+}
+.edCanvasBar .plain {
+  font-size: 12px;
+  color: #555b72;
+  max-width: 50%;
+  overflow: hidden;
+}
+.edCanvasBar span {
+  margin-left: auto;
+}
+.edView {
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+  background: white;
+  border-radius: 12px;
+  box-shadow:
+    0 4px 16px #1c234116,
+    0 0 0 1px #242b4f10;
+}
+.ed iframe {
+  transform-origin: top left;
+  border: 0;
+  display: block;
+}
+.edMobile {
+  display: none;
+}
+.inbox select {
+  width: auto;
+}
+@media (max-width: 960px) {
+  .edDevices {
+    position: static;
+    transform: none;
+    margin-left: auto;
+  }
+  .edBar small {
+    display: none;
+  }
+  .edBar {
+    padding: 0 9px;
+  }
+  .edBar .edTools {
+    gap: 2px;
+  }
+  .edBar .edDevices button {
+    width: 31px;
+  }
+  .edPanel {
+    width: 292px;
+    flex-basis: 292px;
+  }
+  .edTabs button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .edBar > .flex {
+    gap: 6px;
+  }
+}
+@media (max-width: 740px) {
+  .edBar {
+    height: 97px;
+    min-height: 97px;
+    align-items: flex-start;
+    padding-top: 10px;
+  }
+  .edBar > .flex {
+    height: 36px;
+  }
+  .edBar b {
+    font-size: 13px;
+    max-width: 22vw;
+  }
+  .edBar img {
+    width: 23px;
+    height: 23px;
+  }
+  .edBar button:not(.edIcon) {
+    padding: 0 9px;
+    height: 33px;
+    font-size: 12px;
+  }
+  .edBar .primary svg {
+    display: none;
+  }
+  .edBar .edDevices {
+    position: absolute;
+    top: 52px;
+    left: 14px;
+  }
+  .edBar .edTools > button:first-child,
+  .edBar .edTools > button:nth-child(2) {
+    position: absolute;
+    right: 50px;
+    top: 55px;
+  }
+  .edBar .edTools > button:first-child {
+    right: 91px;
+  }
+  .edBar .edTools > button:nth-child(3) {
+    position: absolute;
+    top: 55px;
+    right: 10px;
+  }
+  .edBody {
+    position: relative;
+  }
+  .edPanel {
+    display: none;
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: min(100%, 365px);
+    z-index: 3;
+    box-shadow: 5px 2px 20px #1c23411a;
+  }
+  .edOpen .edPanel {
+    display: flex;
+  }
+  .edStage {
+    padding-bottom: 10px;
+  }
+  .edCanvasBar {
+    padding: 0 12px;
+    min-height: 43px;
+  }
+  .edMobile {
+    display: flex;
+    margin-top: 10px;
+  }
+  .edTabs .edIcon {
+    display: flex;
+  }
+  .edTabs button {
+    height: 43px;
+  }
+  .composer {
+    padding: 9px 13px;
+  }
+  .composer textarea {
+    height: 36px;
+  }
+  .edScroll {
+    padding: 14px 16px;
+  }
+  .edTabs button:not(.edIcon) {
+    font-size: 12px;
+  }
+}
+.switcher {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.switcher select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+}
+.switcher svg {
+  color: #8e93a5;
+}

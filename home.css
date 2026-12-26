@@ -1,0 +1,317 @@
+.hubNav .brand {
+  cursor: pointer;
+}
+.hubNav .homeNav {
+  display: flex;
+  gap: 5px;
+  background: #f2f3f8;
+  padding: 4px;
+  border-radius: 11px;
+}
+.homeNav button {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #737887;
+  height: 31px;
+}
+.homeNav .current {
+  background: white;
+  box-shadow: 0 1px 4px #2120511c;
+  color: #493bd2;
+}
+.appHome {
+  display: grid;
+  gap: 26px;
+}
+.appHome h1 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.providers {
+  position: relative;
+}
+.providerPopover {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  padding: 18px;
+  width: min(310px, 86vw);
+  background: white;
+  box-shadow: 0 8px 35px #302a5a1a;
+  border-radius: 14px;
+  z-index: 3;
+  border: 1px solid var(--line);
+}
+.accountRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 0;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.connected {
+  font-size: 12px;
+  color: #13835f;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.homeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 425px), 1fr));
+  gap: 22px;
+}
+.homeTile {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+}
+.homeTile .logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+.homeTile h2 {
+  overflow-wrap: anywhere;
+}
+.homeArt {
+  isolation: isolate;
+  width: 100%;
+  height: 222px;
+  position: relative;
+  text-align: left;
+  white-space: normal;
+  overflow: hidden;
+  padding: 0 6%;
+  border: none;
+  background-image: radial-gradient(
+    ellipse at 80% 80%,
+    color-mix(in srgb, var(--ink) 70%, transparent),
+    transparent 65%
+  );
+  border-radius: 12px;
+  justify-content: flex-start;
+}
+.homeArt:hover {
+  background-image: radial-gradient(
+    ellipse at 80% 80%,
+    color-mix(in srgb, var(--ink) 85%, transparent),
+    transparent 65%
+  );
+}
+.homeArt div {
+  width: 58%;
+}
+.homeArt strong {
+  font-size: clamp(24px, 3vw, 35px);
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  margin: 0 0 14px;
+}
+.homeArt img {
+  position: absolute;
+  top: 12%;
+  width: 32%;
+  right: 7%;
+  border: 4px solid #7777a84d;
+  border-radius: 18px;
+  transform: rotate(6deg);
+  box-shadow: 0 10px 34px #0c103b55;
+}
+.homeArt span {
+  font-size: 12px;
+  opacity: 0.72;
+}
+.tileActions {
+  display: flex;
+  gap: 7px;
+}
+.tileActions button {
+  flex: 1;
+  min-width: 0;
+  padding: 0 6px;
+}
+.addTile {
+  min-height: 230px;
+  height: auto;
+  flex-direction: column;
+  background: #fafbff;
+  border: 1.5px dashed #ced1e3;
+  border-radius: 16px;
+}
+.addTile span {
+  width: 40px;
+  height: 40px;
+  background: #eeeaff;
+  color: var(--purple);
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  margin-bottom: 6px;
+}
+.addTile b {
+  font-size: 16px;
+}
+.addTile small {
+  margin: 0;
+}
+.allStats {
+  justify-self: start;
+  color: var(--purple);
+}
+.searchStack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.searchRow {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 14px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+.searchRow h3 {
+  font-size: 18px;
+  color: #2245b2;
+  letter-spacing: 0;
+  margin: 6px 0;
+  font-weight: 500;
+}
+.searchRow p {
+  margin: 4px 0;
+  color: #454758;
+  max-width: 650px;
+}
+.thread {
+  display: grid;
+  gap: 9px;
+}
+.thread div {
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f5f6fa;
+  border-radius: 10px;
+}
+.thread .ask {
+  background: #efecff;
+  color: #493ca3;
+}
+.edScroll .thread small {
+  margin-bottom: 4px;
+}
+.chatTools {
+  display: grid;
+  gap: 9px;
+}
+.chatTools button {
+  white-space: normal;
+  text-align: left;
+  justify-content: start;
+  padding: 10px;
+  height: auto;
+  line-height: 1.42;
+}
+@media (max-width: 740px) {
+  .hubNav > .between {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 12px;
+  }
+  .hubNav .homeNav {
+    order: 3;
+    width: 100%;
+    margin-top: 4px;
+  }
+  .homeNav button {
+    flex: 1;
+  }
+  .homeTile {
+    padding: 13px;
+    gap: 14px;
+  }
+  .homeGrid {
+    gap: 14px;
+  }
+  .homeArt {
+    height: 186px;
+  }
+  .tileActions button {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .tileActions button svg {
+    width: 14px;
+  }
+  .appHome h1 {
+    font-size: 24px;
+  }
+  .addTile {
+    min-height: 154px;
+  }
+  .appHome {
+    gap: 17px;
+  }
+  .searchRow {
+    align-items: start;
+    flex-direction: column;
+  }
+  .edTabs button {
+    gap: 3px;
+    padding: 0 4px;
+  }
+  .edTabs button:not(.edIcon) svg {
+    display: none;
+  }
+}
+@media (max-width: 1080px) {
+  .edTabs button:not(.edIcon) svg {
+    display: none;
+  }
+}
+.edTabs button:not(.edIcon) {
+  padding: 0 3px;
+  gap: 4px;
+}
+.flowFrames {
+  display: flex;
+  gap: 6px;
+}
+.flowFrames button {
+  flex: 1;
+  height: auto;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+  max-width: 75px;
+}
+.flowFrames img {
+  width: 100%;
+}
+.flowFrames svg {
+  background: #161826cc;
+  color: white;
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  border-radius: 50%;
+}
+
+.providerNote {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #5b6478;
+}

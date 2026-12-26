@@ -1,0 +1,104 @@
+.appHome,
+.ed,
+.toast {
+  --purple: #5146e8;
+  --line: #e5e7ef;
+}
+.appHome .between,
+.ed .between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.appHome .flex,
+.ed .flex {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.appHome .wrap {
+  flex-wrap: wrap;
+}
+.appHome small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.appHome .logo,
+.ed img.logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.appHome span.logo {
+  display: grid;
+  place-items: center;
+  color: white;
+  font-weight: 650;
+}
+.appHome .count {
+  font-size: 12px;
+  background: #edeff5;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.appHome .plain,
+.ed .plain {
+  border: 0;
+  box-shadow: none;
+  background: none;
+  padding: 0 6px;
+}
+.ed a.btn {
+  border: 1px solid #dce1ea;
+  border-radius: 8px;
+  min-height: 36px;
+  width: 100%;
+  justify-content: center;
+  color: inherit;
+}
+.ed input[type="color"],
+.ed input[type="range"] {
+  min-height: 0;
+  box-shadow: none;
+}
+.ed .danger {
+  color: #bd2442;
+}
+.ed p {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.edLoading {
+  padding: 40px;
+}
+.toast {
+  position: fixed;
+  z-index: 9;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  max-width: min(560px, 92vw);
+  height: auto;
+  padding: 13px 18px;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.45;
+  border-radius: 12px;
+  color: white;
+  background: #1b2033;
+  border: 0;
+  box-shadow: 0 8px 30px #10153040;
+}
+.toast[role="alert"],
+.toast:hover {
+  color: white;
+  background: #1b2033;
+}
+.composer textarea {
+  width: 100%;
+  min-height: 0;
+  box-shadow: none;
+}
