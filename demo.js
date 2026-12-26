@@ -30,47 +30,66 @@ export function example() {
         Math.floor(Date.now() / day) * day -
         i * day +
         rnd(Math.max(1, i ? day - 90000 : (Date.now() % day) - 90000));
-      const source =
-        "v2|" +
-        [
-          "Google",
-          "Direct",
-          "Google",
-          "Reddit",
-          "Instagram",
-          "Direct",
-          "Bing",
-          "YouTube",
-        ][rnd(8)] +
-        "|" +
-        ["Mobile", "Desktop", "Mobile", "Tablet"][rnd(4)] +
-        "|" +
-        ["Chrome", "Firefox", "Chrome", "Safari"][rnd(4)] +
-        "|" +
-        ["", "Launch", "", "Social", ""][rnd(5)];
-      function push(action, path = "/", ref = source) {
+      const source = [
+        "Google",
+        "Direct",
+        "Google",
+        "Reddit",
+        "Instagram",
+        "Direct",
+        "Bing",
+        "YouTube",
+      ][rnd(8)];
+      const visitorInfo = [
+        ["Mobile", "Desktop", "Mobile", "Tablet"][rnd(4)],
+        ["Chrome", "Firefox", "Chrome", "Safari"][rnd(4)],
+        ["NP", "IN", "US", "NP", "GB"][rnd(5)],
+        source,
+        "",
+        ["", "Launch", "", "Social", ""][rnd(5)],
+      ].join("|");
+      function push(action, path, source, at) {
         events.push({
           app,
           visitor,
           session,
-          ts: new Date((t += 3000)).toISOString(),
+          ts: new Date(t + at).toISOString(),
           action,
           path,
-          source: ref,
+          source,
         });
       }
-      push("view");
-      if (rnd(4)) push("scroll50");
-      if (rnd(2)) push("scroll90");
-      const path = ["/features", "/about", "/pricing", "/guide", "/features"][
-        rnd(5)
-      ];
-      if (rnd(3)) {
-        push("view", path);
-        if (!rnd(4)) push("click", path, "click|Learn more");
-        if (!rnd(5))
-          app === "0" ? push("play", path) : push("link", path, "goal|Sign up");
+      // Opens a page, reads part of it for a while and maybe clicks a button.
+      function open(path, page, stay, depth, click) {
+        const send = (action, at, d, kind = action, label = "", to = "") =>
+          push(
+            action,
+            path,
+            ["j3", page, at, at, at >> 2, d, kind, label, to].join("|"),
+            at,
+          );
+        push("view", path, "v3|" + page + "|" + visitorInfo, 0);
+        if (depth >= 50) send("scroll50", stay >> 2, 50);
+        if (depth >= 90) send("scroll90", stay >> 1, 90);
+        if (click) send(click[0], stay - 900, depth, ...click.slice(1));
+        send("link", stay, depth, "leave");
+        t += stay + 400;
       }
+      open("/", "a", 4000 + rnd(38000), 20 + rnd(80));
+      if (rnd(3))
+        open(
+          ["/features", "/about", "/pricing", "/guide", "/features"][rnd(5)],
+          "b",
+          6000 + rnd(50000),
+          30 + rnd(70),
+          !rnd(4)
+            ? [
+                ["play", "play", "Get the app", "Google Play"],
+                ["link", "cta", "View on GitHub", "GitHub"],
+                ["link", "goal", "Sign up"],
+              ][app]
+            : !rnd(4) && ["link", "click", "Learn more"],
+        );
     }
   return {
     apps,

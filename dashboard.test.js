@@ -112,8 +112,8 @@ test("journey counts cumulative time once per page and excludes checkpoints from
   assert.equal(report(s, 7).clicks, 1);
   assert.equal(journey([{ ts, action: "view" }]).measured, false);
 });
-import { mainClicks } from "./metrics.js";
-test("main button report counts people once and names the button, source and delay", () => {
+import { summarize, visit } from "./metrics.js";
+test("report counts people once per step and keeps time per page and named clicks", () => {
   const at = Date.now() - 60000;
   const e = (visitor, session, source, ms = 0) =>
     decode({
@@ -147,24 +147,62 @@ test("main button report counts people once and names the button, source and del
     ],
     7,
   );
-  const x = mainClicks(r.paths);
-  assert.equal(x.clicks.length, 3);
-  assert.equal(x.people, 2);
-  assert.equal(x.rate, 66.7);
-  assert.equal(x.typical, 2000);
+  const x = summarize(r);
+  assert.deepEqual([x.arrived, x.looked, x.clicked], [3, 2, 2]);
+  assert.equal(x.clickedAfter, 2000);
+  assert.equal(x.time, 5500);
   assert.deepEqual(
-    x.clicks.map((c) => c.label),
+    x.pages.map((p) => [p.path, p.visits, p.time]),
+    [["/", 3, 5500]],
+  );
+  const clicks = x.visits.flatMap((v) => v.actions.map((c) => [c.label, c.to]));
+  assert.deepEqual(clicks.sort(), [
+    ["Get it on GitHub · top of page", "GitHub"],
+    ["Get the app · top menu", "Google Play"],
+    ["Google Play · download", "Google Play"],
+  ]);
+  assert.equal(r.main, 3);
+  assert.equal(summarize({ paths: [] }).time, null);
+});
+test("a visit lists each page with its own time, depth and clicks", () => {
+  const at = Date.now() - 100000;
+  const e = (action, path, source, ms) =>
+    decode({
+      app: "a",
+      visitor: "v",
+      session: "s",
+      action,
+      path,
+      source,
+      ts: new Date(at + ms).toISOString(),
+    });
+  const v = visit([
+    e("view", "/", "v3|a|Mobile|Chrome|NP|Google||", 0),
+    e("scroll50", "/", "j3|a|3000|3000|900|50|scroll50|", 3000),
+    e("link", "/", "j3|a|20000|12000|900|60|leave|", 20000),
+    e("view", "/features", "v3|b|Mobile|Chrome|NP|Google||", 20100),
+    e("link", "/features", "j3|b|7000|7000|0|40|goal|Sign up", 27100),
+    // A reload of the same page adds to the same step.
+    e("view", "/features", "v3|c|Mobile|Chrome|NP|Google||", 30000),
+    e("link", "/features", "j3|c|5000|5000|0|95|hidden|", 35000),
+  ]);
+  assert.deepEqual(
+    v.pages.map((p) => [p.path, p.active, p.depth, p.actions.length]),
     [
-      "Google Play · download",
-      "Get the app · top menu",
-      "Get it on GitHub · top of page",
+      ["/", 12000, 60, 0],
+      ["/features", 12000, 95, 1],
     ],
   );
-  assert.deepEqual(
-    x.clicks.map((c) => c.to),
-    ["Google Play", "Google Play", "GitHub"],
-  );
-  assert.equal(r.main, 3);
-  assert.equal(x.clicks[0].entry.source, "Google");
-  assert.equal(mainClicks([]).typical, null);
+  assert.equal(v.time, 24000);
+  assert.equal(v.lookedAfter, 3000);
+  assert.equal(v.clickedAfter, 27100);
+  // Old visits were saved without timing.
+  const old = visit([
+    e("view", "/", "Direct", 0),
+    e("scroll90", "/", "", 4000),
+    e("play", "/", "", 5000),
+  ]);
+  assert.equal(old.time, null);
+  assert.equal(old.pages[0].depth, 90);
+  assert.equal(old.clicked, true);
 });

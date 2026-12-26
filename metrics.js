@@ -189,40 +189,94 @@ export function journey(session) {
   };
 }
 
-// Everything about main button clicks: who, which button, from where and how soon.
-export function mainClicks(paths) {
-  const visits = paths.filter((s) => s.some(isMain));
-  const clicks = visits
-    .flatMap((s) => {
-      const j = journey(s);
-      return j.steps.filter(isMain).map((e) => ({
-        ...e,
-        to: e.to || "Google Play",
-        entry: j.entry,
-        after: j.entry ? Math.max(0, e.at - j.entry.at) : null,
-      }));
-    })
-    .sort((a, b) => b.at - a.at);
-  const person = (s) => s[0].app + ":" + s[0].visitor;
-  const people = new Set(visits.map(person)).size;
-  const first = visits
-    .map((s) => {
-      const mine = clicks.filter(
-        (e) =>
-          e.session === s[0].session &&
-          e.visitor === s[0].visitor &&
-          e.app === s[0].app &&
-          e.after != null,
-      );
-      return mine.length ? Math.min(...mine.map((e) => e.after)) : null;
-    })
-    .filter((n) => n != null)
-    .sort((a, b) => a - b);
+// One visit as the pages a person opened, how long they stayed and what they clicked there.
+export function visit(session) {
+  const j = journey(session),
+    pages = [],
+    byID = new Map();
+  for (const e of j.steps.filter((e) => e.action === "view")) {
+    const t = j.pages.get(e.pageID);
+    let p = pages.at(-1);
+    // A reload continues the same step.
+    if (p?.path !== e.path) {
+      p = { path: e.path, active: null, depth: 0, at: e.at, actions: [] };
+      pages.push(p);
+    }
+    if (t?.measured) {
+      p.active = (p.active || 0) + t.active;
+      p.depth = Math.max(p.depth, t.depth);
+    }
+    if (e.pageID) byID.set(e.pageID, p);
+  }
+  const page = (e) =>
+    byID.get(e.pageID) || pages.findLast((p) => p.at <= e.at) || pages[0];
+  const actions = [];
+  let looked = pages[1]?.at ?? Infinity,
+    clicked = Infinity;
+  for (const e of j.steps) {
+    const depth = +/^scroll(\d+)$/.exec(e.action)?.[1] || 0;
+    if (depth) {
+      page(e).depth = Math.max(page(e).depth, depth);
+      if (depth >= 50) looked = Math.min(looked, e.at);
+    }
+    if (["link", "features", "gallery"].includes(e.action)) e.action = "click";
+    if (isMain(e) || ["goal", "click", "video"].includes(e.action)) {
+      page(e).actions.push(e);
+      actions.push(e);
+      looked = Math.min(looked, e.at);
+    }
+    if (isMain(e) || e.action === "goal") clicked = Math.min(clicked, e.at);
+  }
+  const { entry } = j,
+    after = (t) => (t === Infinity ? null : Math.max(0, t - entry.at));
   return {
-    clicks,
-    people,
-    rate: pct(people, new Set(paths.map(person)).size),
-    typical: first.length ? first[Math.floor((first.length - 1) / 2)] : null,
-    entries: visits.map((s) => s.find((e) => e.action === "view")),
+    key: [entry.app, entry.visitor, entry.session].join(":"),
+    person: entry.app + ":" + entry.visitor,
+    entry,
+    start: entry.at,
+    pages,
+    actions,
+    time: j.measured ? j.active : null,
+    looked: looked < Infinity,
+    lookedAfter: after(looked),
+    clicked: clicked < Infinity,
+    clickedAfter: after(clicked),
+  };
+}
+const mean = (list) => {
+  const known = list.filter((n) => n != null);
+  return known.length ? known.reduce((n, x) => n + x, 0) / known.length : null;
+};
+const middle = (list) => {
+  const known = list.filter((n) => n != null).sort((a, b) => a - b);
+  return known.length ? known[Math.floor((known.length - 1) / 2)] : null;
+};
+// The whole report: how many people reached each step, and how long they stayed.
+export function summarize({ paths }) {
+  const visits = paths.map(visit),
+    count = (list) => new Set(list.map((v) => v.person)).size,
+    pages = new Map();
+  for (const v of visits)
+    for (const p of v.pages) {
+      const key = v.entry.app + "|" + p.path;
+      if (!pages.has(key))
+        pages.set(key, { key, app: v.entry.app, path: p.path, list: [] });
+      pages.get(key).list.push(p.active);
+    }
+  return {
+    visits,
+    arrived: count(visits),
+    looked: count(visits.filter((v) => v.looked)),
+    lookedAfter: middle(visits.map((v) => v.lookedAfter)),
+    clicked: count(visits.filter((v) => v.clicked)),
+    clickedAfter: middle(visits.map((v) => v.clickedAfter)),
+    time: mean(visits.map((v) => v.time)),
+    pages: [...pages.values()]
+      .map(({ list, ...p }) => ({
+        ...p,
+        visits: list.length,
+        time: mean(list),
+      }))
+      .sort((a, b) => b.visits - a.visits),
   };
 }

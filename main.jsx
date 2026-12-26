@@ -21,74 +21,31 @@ import {
   ChevronRight,
   ChevronDown,
   CalendarDays,
-  MousePointerClick,
-  Eye,
-  Users,
-  Flag,
   Download,
   RefreshCw,
-  CodeXml,
   Pencil,
   Trash2,
   X,
   Check,
   Copy,
   Search,
-  Monitor,
   Smartphone,
   Menu,
-  ChartNoAxesColumn,
   Package,
-  Target,
   FlaskConical,
-  Info,
-  Activity,
   ExternalLink,
-  Database,
-  BarChart3,
   Store,
-  Layers,
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 import "./dashboard.css";
 import { api } from "./api";
-import {
-  journey,
-  report,
-  stats,
-  isMain,
-  mainClicks,
-  decode,
-  rank,
-  fmt,
-  pct,
-} from "./metrics";
+import { report, stats, summarize, decode, fmt, pct } from "./metrics";
 import { example } from "./demo";
+import { Overview, Journeys, duration } from "./report";
 const Builder = lazy(() => import("./Builder"));
 const tabs = ["Overview", "Journeys", "App analytics", "Search"];
 const icons = [LayoutDashboard, Workflow, Smartphone, Search];
-const metrics = [
-  ["visitors", "Visitors", Users, "Distinct browsers per website"],
-  ["views", "Page views", Eye, "Page loads and route changes"],
-  [
-    "visits",
-    "Sessions",
-    Layers,
-    "Visits separated by 30 minutes of inactivity",
-  ],
-  [
-    "goals",
-    "Main clicks",
-    Flag,
-    "Clicks on store, GitHub or download buttons, and custom goals",
-  ],
-  [
-    "rate",
-    "Click rate",
-    Target,
-    "Share of visitors who clicked a main button or reached a goal",
-  ],
-];
+const columns = ["visitors", "views", "visits", "goals", "rate"];
 const stamp = (d) =>
   new Date(d).toLocaleString(undefined, {
     month: "short",
@@ -327,7 +284,10 @@ function Dashboard() {
   }, [days, locked]);
   const data = useMemo(() => (sample ? example() : db), [sample, db]);
   const builder = !!data?.builder && !sample;
-  const tab = chosen || (builder ? "My products" : "Overview");
+  const known = [...tabs, "Settings", "Websites", "My products"];
+  const tab =
+    (known.includes(chosen) && chosen) ||
+    (builder ? "My products" : "Overview");
   const apps = data?.apps || [],
     a = apps.find((x) => x.id === id);
   const result = useMemo(
@@ -580,18 +540,12 @@ function Dashboard() {
                       <p>
                         {
                           {
-                            Overview:
-                              "Traffic and conversions across all websites.",
+                            Overview: "How people use all your websites.",
                             Websites:
                               "Manage domains, product details and tracking.",
                             Settings:
                               "Tracking and data sources for all websites.",
-                            Audience:
-                              "Sources, campaigns and devices across all websites.",
-                            "Pages & goals":
-                              "Page performance and conversions across all websites.",
-                            Journeys:
-                              "Follow the steps visitors took during each session.",
+                            Journeys: "What each visitor did, step by step.",
                           }[tab]
                         }
                       </p>
@@ -620,6 +574,13 @@ function Dashboard() {
                 <div className="tabs">
                   {tabs.map((name, i) => {
                     const Icon = icons[i];
+                    // Google reports appear only after they are connected.
+                    if (
+                      i > 1 &&
+                      tab !== name &&
+                      !(data.google && (i > 2 || a.pkg || a.property))
+                    )
+                      return null;
                     return (
                       <button
                         className={tab === name ? "selected" : ""}
@@ -633,63 +594,18 @@ function Dashboard() {
                   })}
                 </div>
               )}
-              {a && !result.views && !sample && tab === "Overview" && (
-                <div className="notice">
-                  <CodeXml />
-                  <div>
-                    <b>No visits in this period</b>
-                    <p>
-                      {data.paused
-                        ? "Shared tracking is paused."
-                        : "This site uses the shared Supabase connection. Waiting for a visitor who allows analytics."}
-                    </p>
-                  </div>
-                  <button onClick={() => go("Settings")}>
-                    Tracking settings
-                  </button>
-                </div>
-              )}
               {tab === "Overview" && (
                 <>
-                  <Performance key={id} {...tools} />
-                  <MainClicks {...tools} />
-                  {!a && <Sites {...tools} />}
-                  <div className="grid">
-                    <Rank
-                      title="Traffic sources"
-                      values={result.paths.map(
-                        (s) => s.find((e) => e.action === "view").source,
-                      )}
-                      unit="Sessions"
-                    />
-                    <Rank
-                      title="Top pages"
-                      values={result.current
-                        .filter((e) => e.action === "view")
-                        .map(
-                          (e) =>
-                            (a
-                              ? ""
-                              : apps.find((b) => b.id === e.app)?.name +
-                                " · ") + e.path,
-                        )}
-                      unit="Views"
-                    />
-                  </div>
-                  <details className="more">
-                    <summary>
-                      More details <ChevronDown />
-                    </summary>
-                    <Audience {...tools} />
-                    <Pages {...tools} />
-                  </details>
+                  <Overview
+                    key={id}
+                    {...tools}
+                    sites={!a && <Sites {...tools} />}
+                  />
                 </>
               )}
               {tab === "Websites" && <Sites {...tools} />}
               {tab === "Journeys" && <Journeys {...tools} />}
               {tab === "Settings" && <Connections {...tools} />}
-              {tab === "Audience" && <Audience {...tools} />}
-              {tab === "Pages & goals" && <Pages {...tools} />}
               {a && ["App analytics", "Search"].includes(tab) && (
                 <External
                   key={a.id + tab}
@@ -697,13 +613,7 @@ function Dashboard() {
                   search={tab === "Search"}
                 />
               )}
-              {!local && (
-                <footer>
-                  Website reports use UTC · Visitors are counted separately per
-                  domain · Main clicks include store, GitHub and download
-                  buttons, and custom goals
-                </footer>
-              )}
+              {!local && <footer>Days use UTC time</footer>}
             </>
           )}
         </article>
@@ -740,149 +650,38 @@ function Actions({ site, edit }) {
     </div>
   );
 }
-function Performance({ result: r, days, a, go, sample }) {
-  const [metric, set] = use("visitors"),
-    [hover, point] = use(null);
-  const values = r.series.map((x) => x[metric]),
-    max = Math.max(4, ...values),
-    step = Math.ceil(max / 4),
-    label = metrics.find((m) => m[0] === metric)[1],
-    suffix = metric === "rate" ? "%" : "";
-  return (
-    <section className="performance">
-      <div className="cards">
-        {metrics.map(([k, name, I, desc]) => {
-          const diff = r.prior[k]
-            ? Math.round(100 * (r[k] / r.prior[k] - 1))
-            : null;
-          return (
-            <button
-              key={k}
-              className={"card " + (metric === k ? "chosen" : "")}
-              title={desc}
-              onClick={() => {
-                set(k);
-                point(null);
-              }}
-            >
-              <span>
-                <I />
-                {name}
-              </span>
-              <strong>
-                {fmt(r[k])}
-                {k === "rate" ? "%" : ""}
-              </strong>
-              <small>
-                {diff !== null ? (
-                  <em className={diff < 0 ? "down" : ""}>
-                    {diff > 0 ? "+" : ""}
-                    {diff}%
-                  </em>
-                ) : (
-                  "—"
-                )}{" "}
-                vs prior {days}d
-              </small>
-            </button>
-          );
-        })}
-      </div>
-      <div className="plot">
-        <div className="row">
-          <h3>{label} over time</h3>
-          <small>
-            <i className="key" />
-            Daily {label.toLowerCase()}
-          </small>
-        </div>
-        <div className="chart" onMouseLeave={() => point(null)}>
-          {[4, 3, 2, 1, 0].map((n) => (
-            <div className="axis" key={n} style={{ bottom: n * 25 + "%" }}>
-              <span>
-                {fmt(n * step)}
-                {suffix}
-              </span>
-            </div>
-          ))}
-          {values.map((v, i) => (
-            <div
-              className="bar"
-              key={i}
-              onMouseEnter={() => point(i)}
-              onClick={() => point(i)}
-            >
-              <div
-                style={{ height: Math.max(0.7, (v / (step * 4)) * 100) + "%" }}
-              />
-              {i % Math.ceil(days / 7) === 0 && (
-                <small>{r.series[i].date}</small>
-              )}
-              {hover === i && (
-                <b
-                  style={{
-                    left: i < days / 2 ? 0 : "auto",
-                    right: i >= days / 2 ? 0 : "auto",
-                  }}
-                >
-                  {r.series[i].date} · {fmt(v)}
-                  {suffix}
-                </b>
-              )}
-            </div>
-          ))}
-          {!r.views && (
-            <div className="empty">
-              <ChartNoAxesColumn />
-              <b>No traffic recorded</b>
-              <span>Visits will appear here once tracking is active.</span>
-              {!a && !sample && (
-                <button onClick={() => go("Settings")}>
-                  Tracking settings <ArrowRight />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
 function Sites({ apps, result, sample, managed, edit, go }) {
   const [q, filter] = use("");
   const rows = apps
-    .map((b) => [b, stats(result.current.filter((e) => e.app === b.id))])
+    .map((b) => [
+      b,
+      summarize(stats(result.current.filter((e) => e.app === b.id))),
+    ])
     .filter(([b]) =>
       (b.name + " " + b.domain).toLowerCase().includes(q.toLowerCase()),
     )
-    .sort((a, b) => b[1].visitors - a[1].visitors);
+    .sort((a, b) => b[1].arrived - a[1].arrived);
   return (
     <section className="table">
       <div className="row">
         <h2>
           Websites <small>{apps.length}</small>
         </h2>
-        <label className="filter">
-          <Search />
-          <input
-            type="search"
-            value={q}
-            placeholder="Find a website"
-            onChange={(e) => filter(e.target.value)}
-          />
-        </label>
+        {apps.length > 6 && (
+          <label className="filter">
+            <Search />
+            <input
+              type="search"
+              value={q}
+              placeholder="Find a website"
+              onChange={(e) => filter(e.target.value)}
+            />
+          </label>
+        )}
       </div>
       <div className="listing">
         <div className="site headings">
-          {[
-            "Website",
-            "Last event",
-            "Visitors",
-            "Views",
-            "Main clicks",
-            "Click rate",
-            "Actions",
-          ].map((t) => (
+          {["Website", "Visitors", "Average time", "Clicked", ""].map((t) => (
             <span key={t}>{t}</span>
           ))}
         </div>
@@ -895,13 +694,9 @@ function Sites({ apps, result, sample, managed, edit, go }) {
                 <small>{b.domain}</small>
               </div>
             </button>
-            <span className="status">
-              <i className={r.current.length ? "dot" : "dot off"} />
-              {r.current.length ? stamp(r.current.at(-1).ts) : "No events"}
-            </span>
-            {[r.visitors, r.views, r.goals, r.rate + "%"].map((v, i) => (
-              <span key={i}>{fmt(v)}</span>
-            ))}
+            <span>{fmt(r.arrived)}</span>
+            <span>{r.time == null ? "—" : duration(r.time)}</span>
+            <span>{fmt(r.clicked)}</span>
             {sample || managed ? (
               <div className="actions">
                 {managed && !b.built && (
@@ -936,32 +731,6 @@ function Sites({ apps, result, sample, managed, edit, go }) {
     </section>
   );
 }
-function Rank({ title, values, unit }) {
-  const rows = rank(values),
-    [more, expand] = use(false);
-  return (
-    <section>
-      <div className="row">
-        <h2>{title}</h2>
-        <small>{unit}</small>
-      </div>
-      {rows.slice(0, more ? 100 : 6).map(([name, n]) => (
-        <div className="rank" key={name}>
-          <div style={{ width: pct(n, rows[0][1]) + "%" }} />
-          <span title={name}>{name}</span>
-          <b>{fmt(n)}</b>
-          <small>{pct(n, values.length)}%</small>
-        </div>
-      ))}
-      {!rows.length && <p className="blank">No data for this period</p>}
-      {rows.length > 6 && (
-        <button className="back" onClick={() => expand(!more)}>
-          {more ? "Show less" : "Show top " + Math.min(rows.length, 100)}
-        </button>
-      )}
-    </section>
-  );
-}
 function Mini({ items }) {
   return (
     <div className="mini">
@@ -972,389 +741,6 @@ function Mini({ items }) {
         </div>
       ))}
     </div>
-  );
-}
-const button = (e) =>
-  !e.label || e.label === "Google Play" ? "Google Play button" : e.label;
-const goesTo = (e) => e.to || "Google Play";
-function MainClicks({ result: r, apps, a, go }) {
-  const x = mainClicks(r.paths);
-  return (
-    <section className="mainClicks">
-      <div className="row">
-        <h2>Main button clicks</h2>
-        <button className="back" onClick={() => go("Journeys")}>
-          See full journeys <ArrowRight />
-        </button>
-      </div>
-      <Mini
-        items={[
-          ["Clicks", fmt(x.clicks.length)],
-          ["People who clicked", fmt(x.people)],
-          ["Share of visitors", x.rate + "%"],
-          [
-            "Typical time to first click",
-            x.typical == null ? "—" : duration(x.typical),
-          ],
-        ]}
-      />
-      {x.clicks.length ? (
-        <>
-          <div className="grid">
-            <Rank
-              title="Which button"
-              unit="Clicks"
-              values={x.clicks.map(button)}
-            />
-            <Rank
-              title="Where they came from"
-              unit="Sessions"
-              values={x.entries.map((e) => e.source)}
-            />
-          </div>
-          <h3>Latest clicks</h3>
-          {x.clicks.slice(0, 5).map((e, i) => (
-            <div className="moment" key={i}>
-              <time>{stamp(e.at)}</time>
-              <div>
-                <b>{button(e)}</b>
-                <small>
-                  {[
-                    "To " + e.to,
-                    !a && apps.find((b) => b.id === e.app)?.name,
-                    "Visitor " + e.visitor.slice(0, 8),
-                    e.entry?.source,
-                    countryName(e.entry?.country),
-                    e.entry?.device,
-                    e.after != null && duration(e.after) + " after arriving",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </small>
-              </div>
-            </div>
-          ))}
-        </>
-      ) : (
-        <p className="blank">
-          No clicks yet. Clicks on your store, GitHub or download buttons will
-          appear here.
-        </p>
-      )}
-    </section>
-  );
-}
-function Engagement({ result: r }) {
-  return (
-    <section>
-      <h2>Engagement</h2>
-      <Mini
-        items={[
-          ["Pages / session", r.depth],
-          ["Single-page sessions", r.bounce + "%"],
-          ["Repeat visitors", fmt(r.repeat)],
-          ["Reached 90% scroll", r.deep + "%"],
-        ]}
-      />
-    </section>
-  );
-}
-function Audience({ result: r }) {
-  const entries = r.paths.map((s) => s.find((e) => e.action === "view"));
-  return (
-    <>
-      <Engagement result={r} />
-      <div className="grid">
-        {[
-          ["Referrers & sources", "source"],
-          ["Campaigns", "campaign"],
-          ["Devices", "device"],
-          ["Browsers", "browser"],
-        ].map(([label, k]) => (
-          <Rank
-            key={k}
-            title={label}
-            values={entries.map(
-              (e) => e[k] || (k === "campaign" ? "Untagged" : "Unknown"),
-            )}
-            unit="Sessions"
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-function Pages({ result: r, apps, a }) {
-  const views = r.paths.map((s) =>
-    s
-      .filter((e) => e.action === "view")
-      .map((e) =>
-        a
-          ? e
-          : {
-              ...e,
-              path: apps.find((b) => b.id === e.app)?.name + " · " + e.path,
-            },
-      ),
-  );
-  return (
-    <>
-      <section>
-        <h2>Clicks and goals</h2>
-        <Mini
-          items={[
-            ["Main button clicks", r.main],
-            ["Custom goals", r.goals - r.main],
-            ["Visitors who clicked", r.rate + "%"],
-            [
-              "Reached 50% scroll",
-              pct(
-                r.paths.filter((p) => p.some((e) => e.action === "scroll50"))
-                  .length,
-                r.visits,
-              ) + "%",
-            ],
-          ]}
-        />
-        <p>
-          Store clicks measure interest. Check a site’s App analytics report for
-          installs.
-        </p>
-      </section>
-      <div className="grid">
-        <Rank
-          title="Goals"
-          unit="Events"
-          values={r.current
-            .map((e) =>
-              isMain(e) ? button(e) : e.action === "goal" ? e.label : null,
-            )
-            .filter(Boolean)}
-        />
-        <Rank
-          title="Links & buttons"
-          unit="Clicks"
-          values={r.current
-            .filter((e) =>
-              ["link", "click", "features", "gallery"].includes(e.action),
-            )
-            .map((e) => e.label || e.action)}
-        />
-        <Rank
-          title="Entry pages"
-          unit="Sessions"
-          values={views.map((s) => s[0].path)}
-        />
-        <Rank
-          title="Last pages"
-          unit="Sessions"
-          values={views.map((s) => s.at(-1).path)}
-        />
-      </div>
-    </>
-  );
-}
-function duration(ms) {
-  if (!ms) return "0s";
-  if (ms < 1000) return "<1s";
-  const n = Math.floor(ms / 1000);
-  return (n >= 60 ? Math.floor(n / 60) + "m " : "") + (n % 60) + "s";
-}
-const clockAt = (t) =>
-  new Date(t).toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-const countryName = (c) => {
-  try {
-    return c ? new Intl.DisplayNames(["en"], { type: "region" }).of(c) : "";
-  } catch {
-    return "";
-  }
-};
-function Journey({ s, apps, visit, visits }) {
-  const {
-    entry: v,
-    steps,
-    active,
-    scroll,
-    depth,
-    measured,
-    referrer,
-    pages,
-  } = journey(s);
-  const site = apps.find((b) => b.id === v.app);
-  const info = [
-    v.source,
-    referrer && referrer !== v.source ? referrer : "",
-    v.medium,
-    v.campaign,
-    countryName(v.country),
-    v.device,
-    v.browser,
-  ].filter(Boolean);
-  const convert = s.some((e) => e.action === "goal");
-  const clicks = s.filter(isMain);
-  return (
-    <details className="session">
-      <summary>
-        <div>
-          <b>
-            {site?.name} · {stamp(v.ts)}
-          </b>{" "}
-          {clicks.length ? (
-            <em>
-              Clicked {[...new Set(clicks.map(goesTo))].join(", ")}
-              {clicks.length > 1 && " × " + clicks.length}
-            </em>
-          ) : (
-            convert && <em>Goal reached</em>
-          )}
-          <small>{info.join(" · ")}</small>
-        </div>
-        <div className="times">
-          {[
-            ["Active", duration(active)],
-            ["Scrolling", duration(scroll)],
-            ["Max depth", depth + "%"],
-          ].map(([name, val]) => (
-            <div key={name}>
-              <small>{name}</small>
-              <b>{measured ? val : "—"}</b>
-            </div>
-          ))}
-        </div>
-        <ChevronDown />
-      </summary>
-      <p>
-        Visitor {v.visitor.slice(0, 8)} · Visit {visit} of {visits} in this
-        period · {steps.filter((e) => e.action === "view").length} page views ·{" "}
-        {v.source === "Direct"
-          ? "No external referrer reported"
-          : "Arrived from " + v.source}
-      </p>
-      {steps.map((e, i) => {
-        const p = pages.get(e.pageID);
-        const name =
-          {
-            view: "Viewed",
-            play: goesTo(e) + " click",
-            cta: goesTo(e) + " click",
-            click: "Clicked",
-            link: "Link click",
-            goal: "Goal",
-            video: "Video",
-            hidden: "Page hidden or closed",
-            resume: "Returned to page",
-            leave: "Left page",
-          }[e.action] || e.action.replace(/^scroll(\d+)$/, "Reached $1%");
-        return (
-          <div className="moment" key={i}>
-            <time>{clockAt(e.at)}</time>
-            <div>
-              <b>{name}</b>{" "}
-              {e.action === "view" ? e.path : isMain(e) ? button(e) : e.label}
-              {e.action === "view" && p?.measured && (
-                <small>
-                  {duration(p.active)} active · {duration(p.scroll)} scrolling ·{" "}
-                  {p.depth}% depth
-                </small>
-              )}
-            </div>
-          </div>
-        );
-      })}
-    </details>
-  );
-}
-function Journeys({ result: r, apps, a }) {
-  const [only, set] = use("all"),
-    [q, find] = use(""),
-    [limit, more] = use(20);
-  const person = (s) => s[0].app + ":" + s[0].visitor;
-  // r.paths is newest first, so number each person's visits from the end.
-  const history = new Map(),
-    visit = new Map();
-  for (const s of [...r.paths].reverse()) {
-    history.set(person(s), (history.get(person(s)) || 0) + 1);
-    visit.set(s, history.get(person(s)));
-  }
-  const paths = r.paths.filter(
-    (s) =>
-      (only === "all" ||
-        s.some((e) => (only === "main" ? isMain(e) : e.action === only)) ||
-        (only === "return" && history.get(person(s)) > 1)) &&
-      (!q ||
-        s.some((e) =>
-          [
-            apps.find((b) => b.id === e.app)?.name,
-            e.visitor.slice(0, 8),
-            e.source,
-            e.path,
-            e.device,
-            e.campaign,
-            e.label,
-            e.country,
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(q.toLowerCase()),
-        )),
-  );
-  const totals = paths.map(journey).filter((j) => j.measured);
-  const mean = (k) =>
-    totals.length
-      ? duration(totals.reduce((n, j) => n + j[k], 0) / totals.length)
-      : "—";
-  return (
-    <section>
-      <div className="row journeyFilters">
-        <h2>Visitor journeys</h2>
-        <input
-          type="search"
-          aria-label="Filter journeys"
-          placeholder="Site, source, path or visitor"
-          value={q}
-          onChange={(e) => find(e.target.value)}
-        />
-        <Choice
-          label="Show journeys"
-          value={only}
-          options={[
-            ["all", "All visitors"],
-            ["main", "Clicked main button"],
-            ["goal", "Reached a goal"],
-            ["return", "Returning visitors"],
-          ]}
-          set={set}
-        />
-      </div>
-      <Mini
-        items={[
-          ["Sessions", paths.length],
-          ["Timed sessions", totals.length],
-          ["Avg. active time", mean("active")],
-          ["Avg. scrolling", mean("scroll")],
-        ]}
-      />
-      <p>
-        Open a visit to see every step. A dash means timing was not available.
-      </p>
-      {paths.slice(0, limit).map((s) => (
-        <Journey
-          key={s[0].app + s[0].session + s[0].visitor}
-          s={s}
-          apps={apps}
-          visit={visit.get(s)}
-          visits={history.get(person(s))}
-        />
-      ))}
-      {!paths.length && <p className="blank">No matching sessions yet.</p>}
-      {paths.length > limit && (
-        <button onClick={() => more(limit + 20)}>Load more</button>
-      )}
-    </section>
   );
 }
 function Connections({ data: d, sample, refresh, go }) {
@@ -1842,9 +1228,14 @@ function Modal({ kind, site: a, db, close, edit, refresh, go }) {
   );
 }
 function download(r, days, a, sample) {
-  const cols = metrics
-    .map(([k]) => k)
-    .concat(["main", "play", "repeat", "depth", "deep", "bounce"]);
+  const cols = columns.concat([
+    "main",
+    "play",
+    "repeat",
+    "depth",
+    "deep",
+    "bounce",
+  ]);
   const text = [
     "Date UTC," + cols.join(","),
     ...r.series.map((v, i) =>
