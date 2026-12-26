@@ -182,10 +182,11 @@ app.post("/api/apps", manage, async (req, res) => {
   await save(a);
   res.json(summary(a));
 });
-app.delete("/api/apps/:id", manage, async (req, res) => {
+app.delete("/api/apps/:id", async (req, res) => {
   const a = await get(req.params.id);
   if (a.design) throw Error("Delete this website from My products");
-  await cloud("remove", [a.id]);
+  // With an online dashboard this only clears the local list. Its visits are deleted there.
+  archive(a);
   await rows("delete from portfolio_apps where id=$1", [a.id]);
   res.json({});
 });
@@ -211,6 +212,7 @@ function summary({
     pkg,
     property,
     category: category || (pkg ? "Android app" : "Website"),
+    built: !!design,
   };
 }
 app.get("/api/snippet/:id", async (req, res) => {

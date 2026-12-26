@@ -513,7 +513,12 @@ function Dashboard() {
               </Button>
             )}
             {managed && !sample && (
-              <a href={data.dashboard} target="_blank" rel="noreferrer">
+              <a
+                aria-label="Online dashboard"
+                href={data.dashboard}
+                target="_blank"
+                rel="noreferrer"
+              >
                 Online dashboard <ArrowUpRight />
               </a>
             )}
@@ -898,9 +903,23 @@ function Sites({ apps, result, sample, managed, edit, go }) {
               <span key={i}>{fmt(v)}</span>
             ))}
             {sample || managed ? (
-              <button onClick={() => go("Overview", b.id)}>
-                Report <ArrowRight />
-              </button>
+              <div className="actions">
+                {managed && !b.built && (
+                  <Button
+                    aria-label={"Remove site · " + b.name}
+                    title="Remove site"
+                    className="danger"
+                    icon={Trash2}
+                    onClick={() => edit("delete", b)}
+                  />
+                )}
+                <button
+                  className="reportLink"
+                  onClick={() => go("Overview", b.id)}
+                >
+                  Report <ArrowRight />
+                </button>
+              </div>
             ) : (
               <Actions site={b} edit={edit} />
             )}
@@ -1683,7 +1702,7 @@ function Modal({ kind, site: a, db, close, edit, refresh, go }) {
       if (kind === "delete") {
         await api("apps/" + a.id, undefined, "DELETE");
         await refresh();
-        go("Overview");
+        go(db.dashboard ? "Websites" : "Overview");
         return;
       }
       const x = Object.fromEntries(new FormData(e.currentTarget));
@@ -1721,7 +1740,20 @@ function Modal({ kind, site: a, db, close, edit, refresh, go }) {
         <Button aria-label="Close" icon={X} onClick={close} />
       </div>
       <form onSubmit={submit}>
-        {kind === "delete" ? (
+        {kind === "delete" && db.dashboard ? (
+          <p>
+            This removes{" "}
+            <b>
+              {a.name} ({a.domain})
+            </b>{" "}
+            from this computer's list. Your real website stays online. To also
+            delete its visits, delete it in your{" "}
+            <a href={db.dashboard} target="_blank" rel="noreferrer">
+              online dashboard
+            </a>
+            .
+          </p>
+        ) : kind === "delete" ? (
           <p>
             This permanently removes{" "}
             <b>

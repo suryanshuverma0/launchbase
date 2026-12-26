@@ -9,6 +9,7 @@ import {
   ChartColumn,
   PenLine,
   Eye,
+  Trash2,
 } from "lucide-react";
 import { api } from "./api";
 import "./home.css";
@@ -33,6 +34,13 @@ const labels = {
   codex: "ChatGPT (Codex)",
   agy: "Gemini (Antigravity)",
 };
+export const deleteQuestion = (a) =>
+  "Delete " +
+  a.name +
+  " from My products?" +
+  (a.published
+    ? " The live website stays online until you delete it in Cloudflare."
+    : "");
 export function Accounts({ notify }) {
   const [accounts, set] = useState({}),
     [expanded, open] = useState(false);
@@ -113,8 +121,18 @@ export function Accounts({ notify }) {
     </div>
   );
 }
-export function Home({ drafts, open, stats, notify }) {
+export function Home({ drafts, open, stats, notify, refresh }) {
   const [query, set] = useState("");
+  async function remove(a) {
+    if (!confirm(deleteQuestion(a))) return;
+    try {
+      await api("drafts/" + a.id, undefined, "DELETE");
+      await refresh();
+      notify(a.name + " was deleted.");
+    } catch (e) {
+      notify(e.message);
+    }
+  }
   const list = drafts.filter((a) =>
     (a.name + " " + a.published).toLowerCase().includes(query.toLowerCase()),
   );
@@ -192,6 +210,14 @@ export function Home({ drafts, open, stats, notify }) {
               >
                 <ChartColumn />
                 Visitors
+              </button>
+              <button
+                className="danger tileDelete"
+                title="Delete"
+                aria-label={"Delete " + a.name}
+                onClick={() => remove(a)}
+              >
+                <Trash2 />
               </button>
             </div>
           </section>

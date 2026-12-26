@@ -36,7 +36,7 @@ export default function Builder({ edit, open, close, stats, refresh }) {
     <>
       {!edit ? (
         drafts ? (
-          <Home {...ctx} />
+          <Home {...ctx} refresh={() => Promise.all([reload(), refresh()])} />
         ) : (
           <p>Loading your products…</p>
         )

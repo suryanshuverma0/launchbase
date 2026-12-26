@@ -639,6 +639,10 @@ h2 small {
   border-color: transparent;
   width: 30px;
 }
+.site .actions .reportLink {
+  width: auto;
+  padding: 0 6px;
+}
 .site.headings {
   padding-block: 10px;
   font-size: 11.5px;
@@ -986,6 +990,7 @@ footer {
   }
   .site .actions {
     gap: 0;
+    flex-wrap: nowrap;
   }
   .site .actions button {
     padding: 0;
@@ -1295,4 +1300,13 @@ dialog form summary {
 }
 .more[open] > summary svg {
   rotate: 180deg;
+}
+dialog p a {
+  display: inline;
+}
+@media (max-width: 480px) {
+  header a[href^="http"] {
+    font-size: 0;
+    gap: 0;
+  }
 }

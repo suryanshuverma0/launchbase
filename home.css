@@ -138,6 +138,10 @@
   min-width: 0;
   padding: 0 6px;
 }
+.tileActions .tileDelete {
+  flex: 0 0 38px;
+  padding: 0;
+}
 .addTile {
   min-height: 230px;
   height: auto;
@@ -314,4 +318,9 @@
   font-size: 13px;
   line-height: 1.45;
   color: #5b6478;
+}
+@media (max-width: 480px) {
+  .tileActions .primary {
+    flex: 1.5;
+  }
 }

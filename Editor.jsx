@@ -49,6 +49,7 @@ import {
 } from "lucide-react";
 import DOMPurify from "dompurify";
 import { api } from "./api";
+import { deleteQuestion } from "./Home";
 import { applyDesign } from "./apply-design";
 import { init, block, kinds, styles, uid } from "./design";
 import "./editor.css";
@@ -491,17 +492,7 @@ export function Editor({
     notify("Live at " + y.published + ". A new address can take a minute.");
   }
   async function remove() {
-    if (
-      !confirm(
-        "Delete " +
-          a.name +
-          " from My products?" +
-          (a.published
-            ? " The live website stays online until you delete it in Cloudflare."
-            : ""),
-      )
-    )
-      return;
+    if (!confirm(deleteQuestion(a))) return;
     await api("drafts/" + a.id, undefined, "DELETE");
     await refresh();
     close();
