@@ -94,11 +94,9 @@ try {
   await p
     .getByLabel("Product link or folder")
     .fill("https://play.google.com/store/apps/details?id=com.example.tidy");
-  await click("Read this product");
-  await frame.getByText("Lists that stay short").first().waitFor();
-  await shot("1-imported");
-  await p.getByLabel("Design engine").selectOption("ChatGPT (Codex)");
-  await click("Generate website");
+  await click("ChatGPT");
+  await shot("1-start");
+  await click("Create my website");
   await frame.getByText("One tap and done").waitFor();
   await p.getByText("Built a paper tag scene.").waitFor();
   await shot("2-ai");
@@ -114,6 +112,7 @@ try {
   await frame.getByText("A new title").first().waitFor();
   await click("Save draft");
   await saved();
+  await click("Chat");
   await p.getByLabel("Design engine").selectOption("Free tools");
   await p.getByLabel("Design prompt").fill("add faq and dark");
   await click("Generate website");

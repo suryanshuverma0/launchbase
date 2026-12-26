@@ -68,7 +68,18 @@ const icons = {
   footer: PanelBottom,
   newsletter: Mail,
 };
-const engines = ["Claude", "ChatGPT (Codex)", "Gemini", "Free tools"];
+const engines = ["Claude", "ChatGPT (Codex)", "Free tools"];
+const ideas = [
+  ["Design from scratch", "FIRST"],
+  [
+    "Make the text clearer",
+    "Rewrite this page around a real question people search for. Keep the visual design.",
+  ],
+  [
+    "Show how it works",
+    "Show the main task in a step-by-step demo. Use my screenshots.",
+  ],
+];
 const firstBrief =
   "Look closely at my product. Design an original website around what it really does, and show how it works.";
 const defaults = {
@@ -247,10 +258,11 @@ export function Editor({
         ? start
         : initial.name
           ? "Sections"
-          : "Setup",
+          : "Chat",
     ),
+    [blank, startBlank] = useState(false),
     [prompt, write] = useState(""),
-    [engine, choose] = useState(start === "Chat" ? "Claude" : "Free tools"),
+    [engine, choose] = useState("Claude"),
     [busy, wait] = useState(""),
     [device, resize] = useState(innerWidth < 650 ? 390 : 1100),
     [preview, show] = useState(""),
@@ -272,6 +284,7 @@ export function Editor({
     blocks = p.blocks,
     b = blocks.find((x) => x.id === active),
     dirty = a !== base,
+    starting = !a.id && !a.name && !blank,
     scale = Math.min(1, width / device);
   const set = (patch) => {
     past((v) => [...v.slice(-59), a]);
@@ -442,14 +455,15 @@ export function Editor({
       wait("");
     }
   }
-  function payload() {
-    const hero = d.pages[0].blocks.find((x) => x.type === "hero"),
-      fs = d.pages[0].blocks.find((x) => x.type === "features");
+  function payload(from = a) {
+    const { blocks } = from.design.pages[0],
+      hero = blocks.find((x) => x.type === "hero"),
+      fs = blocks.find((x) => x.type === "features");
     return {
-      ...a,
-      headline: hero?.title || a.headline,
-      summary: hero?.text || a.summary,
-      features: fs ? fs.text.split("\n") : a.features,
+      ...from,
+      headline: hero?.title || from.headline,
+      summary: hero?.text || from.summary,
+      features: fs ? fs.text.split("\n") : from.features,
     };
   }
   async function persist() {
@@ -506,6 +520,12 @@ export function Editor({
     await refresh();
     open(r.id);
   }
+  // From a pasted link to a designed website in one step.
+  async function create() {
+    const next = await importProduct();
+    wait("Designing");
+    await design(next, next.design.pages[0], firstBrief);
+  }
   async function importProduct() {
     const r = await api("import", { source: storeURL });
     const x = { ...a, ...r, ...(await matchApp(r)), design: null };
@@ -527,14 +547,14 @@ export function Editor({
             b.type,
           ),
       );
-    set({ ...x, design: layout });
+    const next = { ...x, design: layout };
+    past((v) => [...v.slice(-59), a]);
+    future([]);
+    update(next);
     visit(0);
-    if (engine === "Free tools") choose("Claude");
     write(firstBrief);
     panel("Chat");
-    notify(
-      "Product read. Send the message and the AI will design its website.",
-    );
+    return next;
   }
   async function makeVideo() {
     const provider = engine === "Free tools" ? "Claude" : engine;
@@ -586,6 +606,34 @@ export function Editor({
       },
     });
     focus(x.id);
+  }
+  async function design(from, page, brief) {
+    const x = await api("generate", {
+      ...payload(from),
+      slug: page.slug,
+      provider: engine,
+      brief: brief || firstBrief,
+      recentIdeas: (from.design.ideas || []).map((i) => i.lens),
+      previousConcepts: (from.design.ideas || []).map((i) => i.concept),
+    });
+    if (latest.current !== from)
+      throw Error(
+        "Draft changed during generation. Try again to keep your edits.",
+      );
+    past((v) => [...v.slice(-59), from]);
+    future([]);
+    update({
+      ...from,
+      ...applyDesign(from, page, x, {
+        sanitize: (html) => DOMPurify.sanitize(html),
+        prompt: brief,
+        provider: engine,
+      }),
+    });
+    write("");
+    panel("Chat");
+    select("");
+    notify("Your design is ready. Use Undo to go back.");
   }
   async function generate() {
     if (!a.name) {
@@ -675,28 +723,10 @@ export function Editor({
         },
       });
     } else {
-      const x = await api("generate", {
-        ...payload(),
-        slug: p.slug,
-        provider: engine,
-        brief: prompt || firstBrief,
-        recentIdeas: (d.ideas || []).map((i) => i.lens),
-        previousConcepts: (d.ideas || []).map((i) => i.concept),
-      });
-      if (latest.current !== a)
-        throw Error(
-          "Draft changed during generation. Try again to keep your edits.",
-        );
-      set(
-        applyDesign(a, p, x, {
-          sanitize: (html) => DOMPurify.sanitize(html),
-          prompt,
-          provider: engine,
-        }),
-      );
+      return design(a, p, prompt);
     }
     write("");
-    panel(engine === "Free tools" ? "Sections" : "Chat");
+    panel("Sections");
     select("");
     notify("Design updated. Undo to revert.");
   }
@@ -910,18 +940,6 @@ export function Editor({
                 {p.name}
               </button>
             </div>
-            <small>
-              {engine !== "Free tools"
-                ? "Sends product details, recent prompts, " +
-                  a.shots.length +
-                  " screenshots and " +
-                  (a.walkthrough?.length || 0) +
-                  " walkthrough frames to " +
-                  engine +
-                  " when you send."
-                : "Local mode. No screenshots are sent."}{" "}
-              Save the draft to keep the conversation.
-            </small>
             <div className="thread">
               {(d.conversation || []).map((m, i) => (
                 <React.Fragment key={i}>
@@ -936,24 +954,28 @@ export function Editor({
               ))}
             </div>
             <div className="chatTools">
-              {[
-                firstBrief,
-                "Rewrite this page around a real question people search for. Keep the visual design.",
-                "Show the main task in a step-by-step demo. Use my screenshots.",
-              ].map((q) => (
-                <button key={q} onClick={() => write(q)}>
-                  {q}
+              {ideas.map(([name, q]) => (
+                <button
+                  key={name}
+                  onClick={() => write(q === "FIRST" ? firstBrief : q)}
+                >
+                  {name}
                 </button>
               ))}
+              <button onClick={() => run("Making video", makeVideo)}>
+                <Play />
+                {d.pages.some((y) => y.blocks.some((q) => q.type === "video"))
+                  ? "Make a new video"
+                  : "Make a video"}
+              </button>
             </div>
             <details open={!!a.walkthrough?.length}>
-              <summary>
-                Product walkthrough{" "}
-                {a.walkthrough?.length
-                  ? "· " + a.walkthrough.length + " frames"
-                  : ""}
-              </summary>
+              <summary>Give the AI more to see</summary>
               <div className="edStack">
+                <button onClick={() => panel("Assets")}>
+                  <Images />
+                  Change screenshots
+                </button>
                 {!!a.walkthrough?.length && (
                   <div className="flowFrames">
                     {a.walkthrough.map((s, i) => (
@@ -993,16 +1015,13 @@ export function Editor({
                 />
               </div>
             </details>
-            <button onClick={() => run("Making video", makeVideo)}>
-              <Play />
-              {d.pages.some((y) => y.blocks.some((q) => q.type === "video"))
-                ? "Make a new how-it-works video"
-                : "Make a how-it-works video"}
-            </button>
-            <button onClick={() => panel("Assets")}>
-              <Images />
-              Change screenshots
-            </button>
+            <small>
+              {engine === "Free tools"
+                ? "Works on this computer. Nothing is sent."
+                : "Sends your product details, recent messages and pictures to " +
+                  engine +
+                  "."}
+            </small>
             {busy && (
               <p>
                 {busy === "Making video"
@@ -1344,15 +1363,15 @@ export function Editor({
               <Images />
               Manage assets
             </button>
-            <Field
-              name="App Store URL"
-              value={d.apple}
-              set={(apple) => theme({ apple })}
-              placeholder="https://apps.apple.com/…"
-            />
-            <details open={!!d.social.length}>
-              <summary>Social links</summary>
+            <details open={!!d.apple || !!d.social.length}>
+              <summary>App Store and social links</summary>
               <div className="edStack">
+                <Field
+                  name="App Store URL"
+                  value={d.apple}
+                  set={(apple) => theme({ apple })}
+                  placeholder="https://apps.apple.com/…"
+                />
                 {d.social.map((s, i) => (
                   <div key={i} className="edSocial">
                     <input
@@ -1400,7 +1419,7 @@ export function Editor({
               </div>
             </details>
             <details>
-              <summary>Analytics & store updates</summary>
+              <summary>Google reports</summary>
               <div className="edStack">
                 <Field
                   name="GA4 property ID"
@@ -1594,6 +1613,64 @@ export function Editor({
   const title = tab === "Sections" && b ? "Section settings" : tab;
   return (
     <div className={"ed " + (drawer ? "edOpen " : "") + (full ? "edFull" : "")}>
+      {starting && (
+        <div className="edStart">
+          <Tool label="Exit editor" icon={ArrowLeft} onClick={back} />
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              run("Reading product", create);
+            }}
+          >
+            <h1>What are you making a website for?</h1>
+            <p>
+              Paste a link to your product. The AI reads it and designs a
+              website.
+            </p>
+            <input
+              autoFocus
+              required
+              aria-label="Product link or folder"
+              placeholder="Play Store, GitHub, website or ~/folder"
+              value={storeURL}
+              disabled={!!busy}
+              onChange={(e) => link(e.target.value)}
+            />
+            <div className="edEngines" role="group" aria-label="Design with">
+              {engines.slice(0, 2).map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  disabled={!!busy}
+                  aria-pressed={engine === n}
+                  onClick={() => choose(n)}
+                >
+                  {n.replace(" (Codex)", "")}
+                </button>
+              ))}
+            </div>
+            <button className="primary" disabled={!!busy || !storeURL.trim()}>
+              {busy ? <LoaderCircle /> : <Sparkles />}
+              {busy ? "Reading your product…" : "Create my website"}
+            </button>
+            <small>
+              Uses your own {engine.replace(" (Codex)", "")} plan and takes a
+              few minutes. Nothing goes online until you publish.
+            </small>
+            <button
+              type="button"
+              className="plain"
+              disabled={!!busy}
+              onClick={() => {
+                startBlank(true);
+                panel("Setup");
+              }}
+            >
+              Start with a blank page
+            </button>
+          </form>
+        </div>
+      )}
       <div className="edBar">
         <div className="flex">
           <Tool label="Exit editor" icon={ArrowLeft} onClick={back} />
@@ -1666,7 +1743,7 @@ export function Editor({
             disabled={!!busy}
             onClick={() => run("Saving", () => persist())}
           >
-            {a.id ? "Save draft" : "Save draft"}
+            Save draft
           </button>
           <button
             className="primary"
@@ -1685,19 +1762,18 @@ export function Editor({
               ["Chat", Sparkles],
               ["Sections", Layers],
               ["Style", Palette],
-              ["Setup", SlidersHorizontal],
-            ].map(([n, I]) => (
+              ["Setup", SlidersHorizontal, "Details"],
+            ].map(([n, I, label = n]) => (
               <button
                 key={n}
                 data-on={n === tab}
                 onClick={() => {
-                  if (n === "Chat" && engine === "Free tools") choose("Claude");
                   panel(n);
                   select("");
                 }}
               >
                 <I />
-                {n}
+                {label}
               </button>
             ))}
             <Tool label="Close panel" icon={X} onClick={() => expand(false)} />
@@ -1718,55 +1794,57 @@ export function Editor({
             )}
             {content()}
           </div>
-          <div className="composer">
-            <div>
-              <textarea
-                aria-label="Design prompt"
-                placeholder={
-                  engine === "Free tools"
-                    ? "Try “dark mode, add FAQ”"
-                    : "Describe the design you want…"
-                }
-                value={prompt}
-                onChange={(e) => write(e.target.value)}
-                onKeyDown={(e) => {
-                  if (
-                    e.key === "Enter" &&
-                    !e.shiftKey &&
-                    !e.nativeEvent.isComposing
-                  ) {
-                    e.preventDefault();
-                    run("Designing", generate);
+          {tab === "Chat" && !starting && (
+            <div className="composer">
+              <div>
+                <textarea
+                  aria-label="Design prompt"
+                  placeholder={
+                    engine === "Free tools"
+                      ? "Try “dark mode, add FAQ”"
+                      : "Describe the design you want…"
                   }
-                }}
-              />
-              <div className="between">
-                <label>
-                  <Sparkles size={15} />
-                  {engine}
-                  <ChevronDown size={13} />
-                  <select
-                    aria-label="Design engine"
-                    value={engine}
-                    onChange={(e) => choose(e.target.value)}
+                  value={prompt}
+                  onChange={(e) => write(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === "Enter" &&
+                      !e.shiftKey &&
+                      !e.nativeEvent.isComposing
+                    ) {
+                      e.preventDefault();
+                      run("Designing", generate);
+                    }
+                  }}
+                />
+                <div className="between">
+                  <label>
+                    <Sparkles size={15} />
+                    {engine}
+                    <ChevronDown size={13} />
+                    <select
+                      aria-label="Design engine"
+                      value={engine}
+                      onChange={(e) => choose(e.target.value)}
+                    >
+                      {engines.map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    className="primary"
+                    aria-label="Generate website"
+                    title="Generate website"
+                    disabled={!!busy}
+                    onClick={() => run("Designing", generate)}
                   >
-                    {engines.map((n) => (
-                      <option key={n}>{n}</option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  className="primary"
-                  aria-label="Generate website"
-                  title="Generate website"
-                  disabled={!!busy}
-                  onClick={() => run("Designing", generate)}
-                >
-                  {busy ? <LoaderCircle /> : <ArrowUp />}
-                </button>
+                    {busy ? <LoaderCircle /> : <ArrowUp />}
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
         <div className="edStage" ref={stage}>
           <div className="edCanvasBar">
@@ -1782,9 +1860,6 @@ export function Editor({
               {p.name}
               <ChevronDown />
             </button>
-            <span>
-              {device}px · {Math.round(scale * 100)}%
-            </span>
             <Tool
               icon={full ? X : Maximize2}
               label="Toggle wide preview"

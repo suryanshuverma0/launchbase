@@ -227,7 +227,7 @@ export function registerBuilder(
   app.post("/api/generate", large, async (req, res) => {
     const { provider } = req.body;
     if (!providers.includes(provider))
-      throw Error("Choose ChatGPT, Claude or Gemini");
+      throw Error("Choose Claude or ChatGPT");
     const a = clean(req.body),
       input = { ...req.body, ...a };
     const plan = redesign(input) ? direction(input) : null;

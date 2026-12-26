@@ -632,3 +632,82 @@
 .switcher svg {
   color: #8e93a5;
 }
+
+.thread small {
+  display: block;
+  margin-bottom: 4px;
+}
+.edScroll .chatTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.edScroll .chatTools button {
+  width: auto;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 18px;
+  font-size: 12.5px;
+}
+.edStart {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 60px 20px 30px;
+  overflow: auto;
+  background: #f7f8fb;
+}
+.edStart > .edIcon {
+  position: absolute;
+  left: 18px;
+  top: 16px;
+}
+.edStart form {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: min(520px, 100%);
+  text-align: center;
+}
+.edStart h1 {
+  font-size: 28px;
+  line-height: 1.25;
+}
+.edStart input,
+.edStart .primary {
+  width: 100%;
+  min-height: 50px;
+  font-size: 15px;
+  border-radius: 12px;
+  justify-content: center;
+}
+.edStart small {
+  line-height: 1.5;
+}
+.edEngines {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #ebedf4;
+}
+.edEngines button {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  min-width: 100px;
+  justify-content: center;
+}
+.edEngines [aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 3px #1e2a4722;
+}
+.edStart .edEngines [aria-pressed="true"] {
+  color: var(--purple);
+  background: white;
+}
+.edCanvasBar .edIcon {
+  margin-left: auto;
+}

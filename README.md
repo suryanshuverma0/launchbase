@@ -54,7 +54,6 @@ Google Analytics, Search Console and Play Console reports are optional. Set `GOO
 ## Limits
 
 - One owner per installation. There are no shared accounts.
-- Gemini has not been tested with a real account.
 - Reports load every event for the chosen period, so very busy websites will be slow.
 
 ## Develop

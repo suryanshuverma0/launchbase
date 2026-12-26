@@ -80,7 +80,7 @@
 .homeArt {
   isolation: isolate;
   width: 100%;
-  height: 222px;
+  height: 168px;
   position: relative;
   text-align: left;
   white-space: normal;
@@ -106,12 +106,12 @@
   width: 58%;
 }
 .homeArt strong {
-  font-size: clamp(24px, 3vw, 35px);
-  line-height: 1.08;
+  font-size: clamp(20px, 2.2vw, 26px);
+  line-height: 1.15;
   letter-spacing: -0.05em;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   overflow: hidden;
   margin: 0 0 14px;
 }

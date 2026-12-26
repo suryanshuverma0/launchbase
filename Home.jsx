@@ -32,7 +32,6 @@ function Logo({ a }) {
 const labels = {
   claude: "Claude",
   codex: "ChatGPT (Codex)",
-  agy: "Gemini (Antigravity)",
 };
 export const deleteQuestion = (a) =>
   "Delete " +
@@ -68,10 +67,10 @@ export function Accounts({ notify }) {
             </button>
           </div>
           <p className="providerNote">
-            Launchbase is free. Use your own paid Claude, ChatGPT or Gemini
-            plan. No API key needed.
+            Launchbase is free. Use your own paid Claude or ChatGPT plan. No API
+            key needed.
           </p>
-          {["claude", "codex", "agy"].map((name) => {
+          {["claude", "codex"].map((name) => {
             const x = accounts[name];
             return (
               <div className="accountRow" key={name}>
@@ -188,29 +187,20 @@ export function Home({ drafts, open, stats, notify, refresh }) {
             >
               <div>
                 <strong>{a.headline || a.name}</strong>
-                <span>
-                  {a.pages} {a.pages > 1 ? "pages" : "page"}
-                </span>
               </div>
               {a.shot && <img crossOrigin="anonymous" src={a.shot} alt="" />}
             </button>
             <div className="tileActions">
               <button className="primary" onClick={() => open(a.id, "Chat")}>
-                <Sparkles />
-                Design with AI
-              </button>
-              <button onClick={() => open(a.id)}>
                 <PenLine />
                 Edit
               </button>
-              <button
-                disabled={!a.published}
-                title={a.published ? "" : "Publish to see visitors"}
-                onClick={() => stats(a.analyticsId)}
-              >
-                <ChartColumn />
-                Visitors
-              </button>
+              {a.published && a.analyticsId && (
+                <button onClick={() => stats(a.analyticsId)}>
+                  <ChartColumn />
+                  Visitors
+                </button>
+              )}
               <button
                 className="danger tileDelete"
                 title="Delete"
